@@ -6,7 +6,7 @@ namespace ShowMe {
         static readonly JavaScriptSerializer J = new JavaScriptSerializer { MaxJsonLength = 64000000 };
         public void Hush() { try { now?.Cancel(); synth?.SpeakAsyncCancelAll(); player?.Stop(); } catch { } }
         public void Say(string text) {
-            Hush(); if (!C.Voice || string.IsNullOrWhiteSpace(text)) return;
+            Hush(); if (!C.Voice || Config.Quiet || string.IsNullOrWhiteSpace(text)) return;
             try { synth = synth ?? new SpeechSynthesizer(); var v = synth.GetInstalledVoices().FirstOrDefault(x => x.Enabled && x.VoiceInfo.Culture.TwoLetterISOLanguageName == C.Lang && x.VoiceInfo.Gender == VoiceGender.Female) ?? synth.GetInstalledVoices().FirstOrDefault(x => x.Enabled && x.VoiceInfo.Culture.TwoLetterISOLanguageName == C.Lang);
                 if (v != null) { synth.SelectVoice(v.VoiceInfo.Name); synth.SpeakAsync(text); return; } } catch { }
             if (C.Service == "local" || C.Key == "") return;

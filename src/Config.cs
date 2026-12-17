@@ -5,6 +5,8 @@ namespace ShowMe {
         public static readonly string Dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ShowMe");
         static string F => Path.Combine(Dir, "settings.json");
         public static Config Load() { try { if (File.Exists(F)) return new JavaScriptSerializer().Deserialize<Config>(File.ReadAllText(F)); } catch { } return new Config(); }
+        /// <summary>ShowMe.exe --quiet: never speaks, whatever the settings say.</summary>
+        public static readonly bool Quiet = Array.IndexOf(Environment.GetCommandLineArgs(), "--quiet") >= 0;
         public void Save() { Directory.CreateDirectory(Dir); File.WriteAllText(F, new JavaScriptSerializer().Serialize(this)); }
         /// <summary>The key is locked with the Windows account and never written as plain text.</summary>
         [ScriptIgnore] public string Key {

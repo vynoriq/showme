@@ -11,11 +11,11 @@ English, اردو, हिन्दी and العربية. One small `.exe`, no i
 
 ![ShowMe teaching a sum in Calculator](media/demo.gif)
 
-*A real lesson with a model on the PC. The waiting time between steps is cut out.*
+*A real lesson with Gemini. The waiting time between steps is cut out.*
 
 ![The ShowMe bar in four languages](media/languages.png)
 
-> **Early version (0.1).** Tested on Windows 11 with a local model on Calculator and on a test window. The Gemini connection follows Google's published format and passes our stand-in server, but it has not been tried with a real key yet, and neither has voice input. If something fails, please [open an issue](https://github.com/vynoriq/showme/issues).
+> **Early version (0.1.1).** Tested on Windows 11 with a real free Gemini key and with a model on the PC, in Calculator and on a test window with trap text. All four languages were tested for steps, speaking and listening to recorded speech. Live microphone use and longer tasks in big programs are not tested yet. If something fails, please [open an issue](https://github.com/vynoriq/showme/issues).
 
 ## Start
 
