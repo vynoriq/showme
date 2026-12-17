@@ -1,0 +1,7 @@
+build/
+dist/
+src/bin/
+src/obj/
+dev/__pycache__/
+*.user
+dev/

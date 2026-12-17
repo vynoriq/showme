@@ -1,0 +1,83 @@
+{
+  "id": "first-sum",
+  "title": {
+    "en": "Your first sum",
+    "ur": "پہلا حساب",
+    "hi": "पहला हिसाब",
+    "ar": "أول عملية حسابية"
+  },
+  "steps": [
+    {
+      "find": "^(Start|شروع|प्रारंभ|ابدأ)",
+      "kind": "button",
+      "act": "click",
+      "orKey": "win",
+      "say": {
+        "en": "Open Start, at the bottom of the screen",
+        "ur": "نیچے Start کھولیں",
+        "hi": "नीचे Start खोलिए",
+        "ar": "افتح قائمة ابدأ في أسفل الشاشة"
+      }
+    },
+    {
+      "act": "type",
+      "text": "calculator",
+      "say": {
+        "en": "Type the word calculator",
+        "ur": "calculator لکھیں",
+        "hi": "calculator लिखिए",
+        "ar": "اكتب كلمة calculator"
+      }
+    },
+    {
+      "act": "key",
+      "text": "enter",
+      "say": {
+        "en": "Press Enter on the keyboard",
+        "ur": "کی بورڈ پر Enter دبائیں",
+        "hi": "कीबोर्ड पर Enter दबाइए",
+        "ar": "اضغط Enter على لوحة المفاتيح"
+      }
+    },
+    {
+      "auto": "num7Button",
+      "act": "click",
+      "say": {
+        "en": "Press 7",
+        "ur": "7 دبائیں",
+        "hi": "7 दबाइए",
+        "ar": "اضغط 7"
+      }
+    },
+    {
+      "auto": "multiplyButton",
+      "act": "click",
+      "say": {
+        "en": "This is the times button. Press it",
+        "ur": "یہ ضرب کا بٹن ہے۔ اسے دبائیں",
+        "hi": "यह गुणा का बटन है। इसे दबाइए",
+        "ar": "هذا زر الضرب. اضغط عليه"
+      }
+    },
+    {
+      "auto": "num8Button",
+      "act": "click",
+      "say": {
+        "en": "Now press 8",
+        "ur": "اب 8 دبائیں",
+        "hi": "अब 8 दबाइए",
+        "ar": "اضغط الآن 8"
+      }
+    },
+    {
+      "auto": "equalButton",
+      "act": "click",
+      "say": {
+        "en": "Last one. Press equals to see the answer",
+        "ur": "آخری قدم۔ جواب کے لیے برابر دبائیں",
+        "hi": "आखिरी कदम। जवाब के लिए बराबर दबाइए",
+        "ar": "الخطوة الأخيرة. اضغط يساوي لترى النتيجة"
+      }
+    }
+  ]
+}
