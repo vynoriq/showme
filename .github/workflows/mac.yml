@@ -1,0 +1,53 @@
+name: Mac preview
+
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  mac:
+    runs-on: macos-14
+    defaults:
+      run:
+        working-directory: mac
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tools
+        run: |
+          sw_vers
+          xcodebuild -version
+          swift --version
+
+      - name: Build
+        run: swift build -c release
+
+      - name: Test
+        run: swift test
+
+      - name: Make ShowMe.app
+        run: |
+          VERSION=0.1.0
+          case "$GITHUB_REF" in refs/tags/v*) VERSION="${GITHUB_REF_NAME#v}" ;; esac
+          sh package.sh "$VERSION" "$GITHUB_RUN_NUMBER"
+
+      - name: Keep the zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: ShowMe-mac
+          path: |
+            mac/dist/ShowMe-mac.zip
+            mac/dist/ShowMe-mac.zip.sha256
+
+      - name: Attach to the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            mac/dist/ShowMe-mac.zip
+            mac/dist/ShowMe-mac.zip.sha256
