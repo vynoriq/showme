@@ -1,4 +1,4 @@
-# ShowMe
+# <img src="media/icon.png" width="56" height="56" align="top" alt="ShowMe icon"> ShowMe
 
 **A free, open-source Skydive and Freefall alternative for Windows and Mac (preview). It teaches you on your own screen, or does it for you.**
 
