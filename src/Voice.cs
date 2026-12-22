@@ -36,6 +36,10 @@ namespace ShowMe {
         static int Mci(string c) => mciSendString(c, null, 0, IntPtr.Zero);
         public bool Recording;
         public bool Start() { Hush(); Mci("close rec"); if (Mci("open new Type waveaudio Alias rec") != 0) return false; Mci("set rec time format ms bitspersample 16 channels 1 samplespersec 16000 bytespersec 32000 alignment 2"); return Recording = Mci("record rec") == 0; }
+        /// <summary>Loudest sample of a 16-bit recording, 0..32767. Very quiet means the microphone is off or muted.</summary>
+        public static int Peak(byte[] wav) {
+            int at = 12; while (at + 8 <= wav.Length) { var id = Encoding.ASCII.GetString(wav, at, 4); int n = BitConverter.ToInt32(wav, at + 4); if (id == "data") { at += 8; break; } at += 8 + n + (n & 1); }
+            int peak = 0; for (int i = at; i + 1 < wav.Length; i += 2) { int v = Math.Abs((int)BitConverter.ToInt16(wav, i)); if (v > peak) peak = v; } return peak; }
         public byte[] Finish() { Recording = false; var f = Path.Combine(Path.GetTempPath(), "showme_" + Guid.NewGuid().ToString("N") + ".wav"); try { Mci("stop rec"); Mci("save rec \"" + f + "\" wait"); Mci("close rec"); return File.Exists(f) ? File.ReadAllBytes(f) : null; } finally { try { File.Delete(f); } catch { } } }
     }
 }

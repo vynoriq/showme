@@ -1,9 +1,9 @@
 using System; using System.Collections.Generic; using System.IO; using System.Linq; using System.Reflection; using System.Text.RegularExpressions; using System.Web.Script.Serialization;
 namespace ShowMe {
     /// <summary>Lessons that work without any AI or internet. Each one is a small JSON file in the lessons folder.</summary>
-    public class LessonStep { public string find = "", auto = "", kind = "", act = "", text = "", orKey = ""; public Dictionary<string, string> say = new Dictionary<string, string>(); }
+    public class LessonStep { public string find = "", auto = "", kind = "", act = "", text = "", orKey = "", name = "", app = ""; public double rx, ry; public Dictionary<string, string> say = new Dictionary<string, string>(); }
     public class Lesson {
-        public string id = ""; public Dictionary<string, string> title = new Dictionary<string, string>(); public List<LessonStep> steps = new List<LessonStep>();
+        public string id = ""; public int showme; public Dictionary<string, string> title = new Dictionary<string, string>(); public List<LessonStep> steps = new List<LessonStep>();
         public static string In(Dictionary<string, string> d, string lang) => d.TryGetValue(lang, out var s) ? s : d.TryGetValue("en", out s) ? s : "";
         public static List<Lesson> All() {
             var l = new List<Lesson>(); var j = new JavaScriptSerializer(); var a = Assembly.GetExecutingAssembly();

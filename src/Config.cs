@@ -1,7 +1,7 @@
 using System; using System.Collections.Generic; using System.IO; using System.Security.Cryptography; using System.Text; using System.Web.Script.Serialization;
 namespace ShowMe {
     public class Config {
-        public string Lang = "en", Service = "gemini", Model = "", Url = "http://127.0.0.1:11434/v1", KeyBox = "", Mode = "teach"; public bool Voice = true;
+        public string Lang = "en", Service = "gemini", Model = "", Url = "http://127.0.0.1:11434/v1", KeyBox = "", Mode = "teach"; public bool Voice = true, Background;
         public static readonly string Dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ShowMe");
         static string F => Path.Combine(Dir, "settings.json");
         public static Config Load() { try { if (File.Exists(F)) return new JavaScriptSerializer().Deserialize<Config>(File.ReadAllText(F)); } catch { } return new Config(); }
