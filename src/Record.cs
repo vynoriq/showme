@@ -90,6 +90,8 @@ namespace ShowMe {
             if (new FileInfo(path).Length > 200000) throw new InvalidDataException("This file is too big for a lesson.");
             var l = new JavaScriptSerializer().Deserialize<Lesson>(File.ReadAllText(path));
             if (l?.steps == null || l.showme != 1 || l.steps.Count == 0 || l.steps.Count > Most) throw new InvalidDataException("This is not a ShowMe lesson.");
+            if (!string.IsNullOrEmpty(l.video)) { Video.Check(l); return l; }   // made from a video: it keeps the text to type and the time of each step
+            l.video = ""; l.goal = "";
             foreach (var s in l.steps) {
                 s.act = s.act ?? ""; s.name = Clean(s.name); s.kind = Clean(s.kind); s.auto = Clean(s.auto); s.app = Clean(s.app); s.find = ""; s.orKey = ""; s.say = new Dictionary<string, string>();
                 s.text = s.act == "key" ? (s.text ?? "") : "";
@@ -109,17 +111,20 @@ namespace ShowMe {
             return line;
         }
         public static string Open(string app, string lang) => new[] { "Open " + app + ", I am waiting", app + " کھولیں، میں انتظار کر رہا ہوں", app + " खोलें, मैं इंतज़ार कर रहा हूँ", "افتح " + app + "، أنا أنتظر" }[Math.Max(0, Array.IndexOf(Words.Codes, lang))];
-        public static string Line(LessonStep s, int n) => n + ". " + (s.act == "key" ? "Press " + s.text : s.act == "type" ? "Type in " + (s.name == "" ? "a box" : "“" + s.name + "”") + " (the text is not saved)" : s.act + " " + (s.name == "" ? "(a place with no name)" : "“" + s.name + "” " + s.kind)) + (s.app == "" ? "" : "   · " + s.app);
+        public static string Line(LessonStep s, int n, string lang = "en") => s.t >= 0 || s.step != "" ? n + ". " + (s.t >= 0 ? "[" + Video.Time(s.t) + "]  " : "") + (Lesson.In(s.say, lang) is string w && w != "" ? w : s.step) + (s.act == "type" || s.act == "choose" ? "  “" + s.text + "”" : s.act == "key" ? "  (" + s.text + ")" : "") + (s.app == "" ? "" : "   · " + s.app) : n + ". " + (s.act == "key" ? "Press " + s.text : s.act == "type" ? "Type in " + (s.name == "" ? "a box" : "“" + s.name + "”") + " (the text is not saved)" : s.act + " " + (s.name == "" ? "(a place with no name)" : "“" + s.name + "” " + s.kind)) + (s.app == "" ? "" : "   · " + s.app);
 
         /// <summary>Shows every step before a file is made, or before a lesson that somebody sent is started.</summary>
-        public static Window Review(string head, string note, List<LessonStep> steps, bool pick, string title, string button, Action<string, List<LessonStep>> go) {
+        /// <summary>video: for a lesson from a video, each step gets a link that opens the video at its moment.</summary>
+        public static Window Review(string head, string note, List<LessonStep> steps, bool pick, string title, string button, Action<string, List<LessonStep>> go, string video = "", string lang = "en") {
             var w = new Window { Title = "ShowMe", Width = 520, SizeToContent = SizeToContent.Height, MaxHeight = 640, WindowStartupLocation = WindowStartupLocation.CenterScreen, Topmost = true, Background = System.Windows.Media.Brushes.White, FontFamily = new System.Windows.Media.FontFamily("Segoe UI"), FontSize = 14.5, ResizeMode = ResizeMode.NoResize };
             var all = new StackPanel { Margin = new Thickness(18) };
             all.Children.Add(new TextBlock { Text = head, FontSize = 19, FontWeight = FontWeights.SemiBold });
             all.Children.Add(new TextBlock { Text = note, TextWrapping = TextWrapping.Wrap, Foreground = Overlay.Soft, Margin = new Thickness(0, 6, 0, 10) });
             var name = new TextBox { Text = title, Padding = new Thickness(6), Margin = new Thickness(0, 0, 0, 10), IsReadOnly = !pick }; all.Children.Add(name);
             var list = new StackPanel(); var boxes = new List<CheckBox>();
-            for (int i = 0; i < steps.Count; i++) { var t = new TextBlock { Text = Line(steps[i], i + 1), TextWrapping = TextWrapping.Wrap, MaxWidth = 430 }; if (pick) { var c = new CheckBox { Content = t, IsChecked = true, Margin = new Thickness(0, 3, 0, 3), Tag = steps[i] }; boxes.Add(c); list.Children.Add(c); } else { t.Margin = new Thickness(0, 3, 0, 3); list.Children.Add(t); } }
+            for (int i = 0; i < steps.Count; i++) { var t = new TextBlock { Text = Line(steps[i], i + 1, lang), TextWrapping = TextWrapping.Wrap, MaxWidth = 430 };
+                if (video != "") { t.Text = Regex.Replace(t.Text, @"^(\d+\. )\[[^\]]+\]  ", "$1"); if (Words.Rtl(lang)) t.FlowDirection = FlowDirection.RightToLeft; }   // the link below carries the time
+                if (video != "" && steps[i].t >= 0) { var at = Video.Link(video, steps[i].t); var h = new System.Windows.Documents.Hyperlink(new System.Windows.Documents.Run("  ▶ " + Video.Time(steps[i].t))) { NavigateUri = new Uri(at), ToolTip = "Watch this moment in the video" }; h.RequestNavigate += (s, e) => { try { Process.Start(new ProcessStartInfo(at) { UseShellExecute = true }); } catch { } }; t.Inlines.Add(h); } if (pick) { var c = new CheckBox { Content = t, IsChecked = true, Margin = new Thickness(0, 3, 0, 3), Tag = steps[i] }; boxes.Add(c); list.Children.Add(c); } else { t.Margin = new Thickness(0, 3, 0, 3); list.Children.Add(t); } }
             all.Children.Add(new ScrollViewer { Content = list, MaxHeight = 340, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
             var ok = new Button { Content = button, Padding = new Thickness(18, 7, 18, 7), Margin = new Thickness(0, 14, 0, 0), HorizontalAlignment = HorizontalAlignment.Left, Background = Overlay.Marker, BorderThickness = new Thickness(0), FontWeight = FontWeights.SemiBold, IsDefault = true };
             ok.Click += (s, e) => { var kept = pick ? boxes.Where(c => c.IsChecked == true).Select(c => (LessonStep)c.Tag).ToList() : steps; w.Close(); if (kept.Count > 0) go(name.Text, kept); };

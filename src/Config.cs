@@ -31,6 +31,8 @@ namespace ShowMe {
             ["stopped"] = new[] { "Stopped", "رک گیا", "रुक गया", "توقفت" }, ["done"] = new[] { "Done", "ہو گیا", "हो गया", "تم" },
             ["sure"] = new[] { "Please check. Shall I do this?", "دیکھ لیں۔ کیا میں یہ کر دوں؟", "देख लीजिए। क्या मैं यह कर दूँ?", "تحقق من فضلك. هل أنفّذ هذا؟" },
             ["nokey"] = new[] { "Add a free Gemini key in Settings first, or try the demo", "پہلے سیٹنگز میں مفت Gemini key لگائیں، یا ڈیمو آزمائیں", "पहले सेटिंग्स में मुफ़्त Gemini key लगाएँ, या डेमो आज़माएँ", "أضف مفتاح Gemini المجاني في الإعدادات أولاً، أو جرّب العرض" },
+            ["watch"] = new[] { "Watching the video. This can take a minute", "ویڈیو دیکھ رہا ہوں۔ اس میں ایک منٹ لگ سکتا ہے", "वीडियो देख रहा हूँ। इसमें एक मिनट लग सकता है", "أشاهد الفيديو. قد يستغرق ذلك دقيقة" },
+            ["clip"] = new[] { "In the video", "ویڈیو میں", "वीडियो में", "في الفيديو" },
             ["demo"] = new[] { "Try the demo", "ڈیمو آزمائیں", "डेमो आज़माएँ", "جرّب العرض" },
             ["secret"] = new[] { "This is a password box. Please type it yourself", "یہ پاس ورڈ کا خانہ ہے۔ خود لکھیں", "यह पासवर्ड का बॉक्स है। खुद लिखिए", "هذه خانة كلمة مرور. اكتبها بنفسك" } };
         public static string T(string k, string lang) => W[k][Math.Max(0, Array.IndexOf(Codes, lang))];

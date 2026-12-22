@@ -1,7 +1,7 @@
 using System; using System.Collections.Generic; using System.Drawing; using System.Linq; using System.Text.RegularExpressions; using System.Threading; using System.Threading.Tasks;
 namespace ShowMe {
     /// <summary>Runs a lesson: look, show one step, wait until the person did it (or do it), look again.</summary>
-    public class Coach {
+    public partial class Coach {
         public Config C; public Brain Mind; public Voice Talk; public Overlay Page; public Action<string, bool> Status; public Func<string, Task<bool>> Confirm; public Func<string, Task<string>> Question; public Action<bool> Busy; public Action Release;
         CancellationTokenSource run; volatile bool next; public bool Running => run != null; public string LastResult = "idle", Now = ""; public Rectangle? Target; public string FoundBy = "";
         /// <summary>The parts of a long goal (finished ones first), the part being done now, and how each step was done: mouse, uia or keys.</summary>
@@ -12,15 +12,16 @@ namespace ShowMe {
         public void Stop() { run?.Cancel(); } public void Next() { next = true; }
         Task Ui(Action a) => Page.Dispatcher.InvokeAsync(a).Task;
 
-        public async Task Begin(string goal, bool teach, Lesson lesson = null) {
+        /// <summary>video: a YouTube link to learn from; goal is then the person's own words next to it.</summary>
+        public async Task Begin(string goal, bool teach, Lesson lesson = null, string video = null) {
             if (run != null) { Stop(); for (int i = 0; i < 40 && run != null; i++) await Task.Delay(50); }
-            var mine = run = new CancellationTokenSource(); var stop = mine.Token; stop.Register(() => Release?.Invoke()); Busy(true); LastResult = "running"; Now = ""; string end = T("stopped"); PlanNow = new string[0]; PartNow = 0; Replans = 0; lock (Log) Log.Clear();
+            var mine = run = new CancellationTokenSource(); var stop = mine.Token; stop.Register(() => Release?.Invoke()); Busy(true); LastResult = "running"; Now = ""; string end = T("stopped"); PlanNow = new string[0]; PartNow = 0; Replans = 0; Clip = ""; ClipAt = ""; if (video != null || !string.IsNullOrEmpty(lesson?.video)) { VideoSteps = new string[0]; LessonFile = ""; } lock (Log) Log.Clear();
             Eyes.Lock = Background && !teach && lesson == null ? (Window != IntPtr.Zero && Native.IsWindow(Window) ? Window : Eyes.Current()) : IntPtr.Zero;
-            try { end = lesson != null && lesson.showme == 1 ? await Shared(lesson, stop) : lesson != null ? await Offline(lesson, teach, stop) : await Simple(goal, teach, stop) ?? await Guided(goal, teach, stop); LastResult = "done"; Talk.Say(end); }
+            try { end = video != null ? await Learn(video, goal, teach, stop) : !string.IsNullOrEmpty(lesson?.video) ? await Follow(lesson, true, stop) : lesson != null && lesson.showme == 1 ? await Shared(lesson, stop) : lesson != null ? await Offline(lesson, teach, stop) : await Simple(goal, teach, stop) ?? await Guided(goal, teach, stop); LastResult = "done"; Talk.Say(end); }
             catch (OperationCanceledException) { LastResult = "stopped"; Talk.Hush(); }
             catch (BrainError e) { end = e.Message; LastResult = "error: " + e.Message; }
             catch (Exception e) { end = "Something went wrong: " + e.Message; LastResult = "error: " + e.Message; }
-            finally { await Ui(() => Page.Clear()); Eyes.Lock = IntPtr.Zero; Window = IntPtr.Zero; run = null; Busy(false); Status(end, false); }
+            finally { Clip = ""; ClipAt = ""; await Ui(() => Page.Clear()); Eyes.Lock = IntPtr.Zero; Window = IntPtr.Zero; run = null; Busy(false); Status(end, false); }
         }
 
         /// <summary>Goals with several actions are split into parts. Each part ends with a check of the screen; a failed check plans the rest again.</summary>
@@ -163,7 +164,7 @@ namespace ShowMe {
         static bool OnUs(Point p) { Native.GetWindowThreadProcessId(WindowFromPoint(new Native.POINT { X = p.X, Y = p.Y }), out uint id); return id == System.Diagnostics.Process.GetCurrentProcess().Id; }
         /// <summary>Waits for the person. It only notices that a key was pressed, never which letters were typed.</summary>
         async Task<string> Wait(string act, string text, Rectangle? box, Shot shot, CancellationToken stop) {
-            bool was = true; int typed = 0; DateTime quiet = DateTime.MaxValue; var held = new HashSet<int>(); var want = act == "key" ? text.ToLower().Split('+').Select(x => x.Trim()).ToArray() : null; bool combo = false;
+            bool was = true; int typed = 0; DateTime quiet = DateTime.MaxValue, looked = DateTime.MinValue; string mark = null; var held = new HashSet<int>(); var want = act == "key" ? text.ToLower().Split('+').Select(x => x.Trim()).ToArray() : null; bool combo = false;
             while (true) {
                 await Task.Delay(14, stop); if (next) { next = false; await Settle(stop); return "the person says it is done"; }
                 bool now = Down(act == "rightclick" ? 2 : 1); if (now && !was) { var p = Native.Cursor; if (!OnUs(p)) {
@@ -172,6 +173,7 @@ namespace ShowMe {
                 if (act == "type" || act == "secret") { foreach (var v in Letters) { bool d = Down(v); if (d && held.Add(v)) { typed++; quiet = DateTime.Now; } else if (!d) held.Remove(v); } if (typed >= (act == "secret" ? 3 : Math.Max(1, Math.Min(text.Length * 2 / 3, 12))) && (DateTime.Now - quiet).TotalMilliseconds > 1100) { await Ui(() => Page.Clear()); return "the person typed something"; } }
                 if (act == "key") { if (want.All(w => Pressed(w))) combo = true; else if (combo) { await Ui(() => Page.Clear()); await Settle(stop); return "done"; } }
                 if (act.StartsWith("scroll") && box == null && Math.Abs((Native.GetAsyncKeyState(34) & 1)) == 1) { await Settle(stop); return "done"; }
+                if (act.StartsWith("scroll") && (DateTime.Now - looked).TotalMilliseconds > 700) { looked = DateTime.Now; var m = await Task.Run(() => Eyes.Mark(Eyes.Look(false))); if (mark == null) mark = m; else if (m != mark) { await Ui(() => Page.Clear()); await Settle(stop); return "done"; } }   // the wheel cannot be watched, but what it moves can
             }
         }
         static bool Pressed(string k) { switch (k) { case "ctrl": case "control": return Down(17); case "alt": return Down(18); case "shift": return Down(16); case "win": return Down(91) || Down(92); case "enter": return Down(13); case "tab": return Down(9); case "esc": return Down(27); case "space": return Down(32); case "backspace": return Down(8); case "delete": return Down(46); case "home": return Down(36); case "end": return Down(35); case "pageup": return Down(33); case "pagedown": return Down(34); case "left": return Down(37); case "up": return Down(38); case "right": return Down(39); case "down": return Down(40); } if (k.Length == 1) return Down(char.ToUpper(k[0])); if (k.StartsWith("f") && int.TryParse(k.Substring(1), out int f)) return Down(111 + f); return false; }

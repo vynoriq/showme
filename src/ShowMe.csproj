@@ -8,7 +8,7 @@
     <AssemblyName>ShowMe</AssemblyName>
     <RootNamespace>ShowMe</RootNamespace>
     <PlatformTarget>x64</PlatformTarget>
-    <Version>0.3.0</Version>
+    <Version>0.4.0</Version>
     <Company>Vynoriq</Company>
     <Product>ShowMe</Product>
     <Copyright>Vynoriq, MIT licence</Copyright>

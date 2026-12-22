@@ -4,13 +4,13 @@ namespace ShowMe {
     public class BrainError : Exception { public BrainError(string m) : base(m) { } }
 
     /// <summary>Looks at the screen and picks exactly one next step.</summary>
-    public class Brain {
-        static readonly HttpClient Web = new HttpClient { Timeout = TimeSpan.FromSeconds(180) };
+    public partial class Brain {
+        static readonly HttpClient Web = new HttpClient { Timeout = TimeSpan.FromSeconds(300) };
         static readonly JavaScriptSerializer J = new JavaScriptSerializer { MaxJsonLength = 64000000 };
         public static string Google = "https://generativelanguage.googleapis.com/v1beta/models/"; // tests point this at a stand-in
         public const string DefaultModel = "gemini-3.5-flash-lite";
         readonly Config C; public Brain(Config c) { C = c; } public Action<int> Waiting;
-        string Model => C.Model != "" ? C.Model : DefaultModel;
+        string Model => over ?? (C.Model != "" ? C.Model : DefaultModel); string over;   // over: a model for one kind of request
 
         static string Rules(string lang, bool teach) =>
 "You are ShowMe, a patient computer teacher on Windows. You get a picture of the window the person is using and a numbered list of the things on it, read from Windows itself.\n" +
@@ -99,7 +99,8 @@ namespace ShowMe {
 
         static readonly object Shape = new Dictionary<string, object> { ["type"] = "object", ["additionalProperties"] = false, ["required"] = new[] { "see", "done", "ask", "act", "thing", "id", "say", "x", "y", "text", "risky" }, ["properties"] = new Dictionary<string, object> { ["see"] = new { type = "string" }, ["done"] = new { type = "boolean" }, ["ask"] = new { type = "boolean" }, ["act"] = new Dictionary<string, object> { ["type"] = "string", ["enum"] = new[] { "click", "doubleclick", "rightclick", "type", "key", "scroll_down", "scroll_up", "wait", "choose" } }, ["thing"] = new { type = "string" }, ["id"] = new { type = "integer" }, ["say"] = new { type = "string" }, ["x"] = new { type = "integer" }, ["y"] = new { type = "integer" }, ["text"] = new { type = "string" }, ["risky"] = new { type = "boolean" } } };
 
-        async Task<string> Ask(string rules, string text, byte[] data, string mime, CancellationToken stop, bool json = true, bool plain = false, object shape = null) {
+        /// <summary>video: a public YouTube link Gemini watches itself; low: fewer details per picture, for long videos; secs: how long one try may take.</summary>
+        async Task<string> Ask(string rules, string text, byte[] data, string mime, CancellationToken stop, bool json = true, bool plain = false, object shape = null, string video = null, bool low = false, int secs = 25) {
             object body; string url;
             string b64 = data == null ? null : Convert.ToBase64String(data);
             if (C.Service == "local") {
@@ -109,30 +110,31 @@ namespace ShowMe {
                 if (json && !plain) { o["response_format"] = new { type = "json_schema", json_schema = new { name = "step", strict = true, schema = shape ?? Shape } }; o["reasoning_effort"] = "none"; } body = o;
             } else {
                 url = Google + Uri.EscapeDataString(Model) + ":generateContent";
-                var parts = new List<object>(); if (b64 != null) parts.Add(new { inlineData = new { mimeType = mime, data = b64 } }); parts.Add(new { text });
+                var parts = new List<object>(); if (b64 != null) parts.Add(new { inlineData = new { mimeType = mime, data = b64 } }); if (video != null) parts.Add(new { fileData = new { fileUri = video } }); parts.Add(new { text });
                 object B(string t, string d = null) => d == null ? (object)new { type = t } : new { type = t, description = d };
-                var cfg = new Dictionary<string, object> { ["temperature"] = 0.1 };
+                var cfg = new Dictionary<string, object> { ["temperature"] = 0.1 }; if (low) cfg["mediaResolution"] = "MEDIA_RESOLUTION_LOW";
                 if (json && shape != null) cfg["responseMimeType"] = "application/json"; else if (json && !plain) { cfg["responseMimeType"] = "application/json"; cfg["responseSchema"] = new { type = "OBJECT", properties = new { see = B("STRING"), done = B("BOOLEAN"), ask = B("BOOLEAN"), act = new { type = "STRING", @enum = new[] { "click", "doubleclick", "rightclick", "type", "key", "scroll_down", "scroll_up", "wait", "choose" } }, thing = B("STRING"), id = B("INTEGER"), say = B("STRING"), x = B("INTEGER"), y = B("INTEGER"), text = B("STRING"), risky = B("BOOLEAN") }, required = new[] { "see", "done", "ask", "act", "id", "say", "risky" }, propertyOrdering = new[] { "see", "done", "ask", "act", "thing", "id", "say", "x", "y", "text", "risky" } }; }
                 body = new { systemInstruction = new { parts = new[] { new { text = rules } } }, contents = new[] { new { role = "user", parts } }, generationConfig = cfg };
             }
             string payload = J.Serialize(body), auth = C.Service == "local" && C.Key != "" ? "Bearer " + C.Key : null; HttpResponseMessage r = null; string s = "";
             // the free service is sometimes busy or stuck, so a Gemini request gets three short tries
-            for (int go = 1, last = C.Service == "local" ? 1 : 3; ; go++) {
+            for (int go = 1, last = C.Service == "local" ? 1 : video != null ? 2 : 3; ; go++) {
                 bool again = false; int pause = 0;
                 using (var cut = CancellationTokenSource.CreateLinkedTokenSource(stop)) {
-                    cut.CancelAfter(TimeSpan.FromSeconds(C.Service == "local" ? 180 : 25));
+                    cut.CancelAfter(TimeSpan.FromSeconds(C.Service == "local" ? 180 : secs));
                     var m = new HttpRequestMessage(HttpMethod.Post, url) { Content = new StringContent(payload, Encoding.UTF8, "application/json") };
                     if (auth != null) m.Headers.TryAddWithoutValidation("Authorization", auth); if (C.Service != "local") m.Headers.TryAddWithoutValidation("x-goog-api-key", C.Key);
                     try { r = await Web.SendAsync(m, cut.Token); s = await r.Content.ReadAsStringAsync(); again = (int)r.StatusCode >= 500;
                         // the free Gemini tier allows only some requests a minute; a long task waits the time Google names, then goes on
                         if ((int)r.StatusCode == 429 && C.Service != "local" && go < last) { var wait = Regex.Match(s, "\"retryDelay\"\\s*:\\s*\"(\\d+)"); pause = wait.Success ? Math.Min(45, int.Parse(wait.Groups[1].Value) + 1) : 20 * go; Waiting?.Invoke(pause); again = true; } }
                     catch (OperationCanceledException) when (stop.IsCancellationRequested) { throw; }
-                    catch { if (go >= last) throw new BrainError(C.Service == "local" ? "The local AI is not running. Start it and try again." : "No answer from Gemini. Check the internet and try again."); again = true; }
+                    catch { if (go >= last) throw new BrainError(C.Service == "local" ? "The local AI is not running. Start it and try again." : video != null ? "Gemini took too long to watch this video. Try a shorter one, or try again." : "No answer from Gemini. Check the internet and try again."); again = true; }
                 }
                 if (!again || go >= last) break;
                 await Task.Delay(pause > 0 ? pause * 1000 : go * 1500, stop);
             }
             // some models do not know the strict answer format, so ask once more without it
+            if (video != null && !r.IsSuccessStatusCode && (int)r.StatusCode != 429 && !s.Contains("API key") && (int)r.StatusCode != 401) throw new BrainError(VideoError((int)r.StatusCode, s));
             if ((int)r.StatusCode == 400 && json && !plain && !s.Contains("API key")) return await Ask(rules, text, data, mime, stop, true, true, shape);
             if (!r.IsSuccessStatusCode) { int c = (int)r.StatusCode; throw new BrainError(c == 429 ? "The free Gemini limit is used up for now. Wait a minute and try again." : c == 400 && s.Contains("API key") || c == 401 || c == 403 ? "Gemini did not accept the key. Check it in Settings." : c == 404 ? "The model \"" + Model + "\" was not found. Check it in Settings." : "The AI service is busy (" + c + "). Please try again."); }
             var d = J.Deserialize<Dictionary<string, object>>(s);
