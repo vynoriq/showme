@@ -93,6 +93,10 @@ namespace ShowMe {
             var r = Regex.Match(t, "\"id\"\\s*:\\s*(\\d+)"); if (!Regex.IsMatch(t, "\"same\"\\s*:\\s*true") || !r.Success) return null;
             return s.Items.FirstOrDefault(i => i.Id + Shift == int.Parse(r.Groups[1].Value));
         }
+        /// <summary>A plain text answer, for skills like summing up a web page or writing a draft. No picture.</summary>
+        public Task<string> Write(string rules, string text, CancellationToken stop) => Ask(rules, text, null, null, stop, false, false, null, null, false, 40);
+        /// <summary>A plain text answer about a recording, like subtitles. Long recordings get more time.</summary>
+        public Task<string> Listen(string rules, string text, byte[] audio, string mime, CancellationToken stop) => Ask(rules, text, audio, mime, stop, false, false, null, null, false, 240);
         /// <summary>Turns a voice recording into the words the person said.</summary>
         public async Task<string> Hear(byte[] wav, CancellationToken stop) => C.Service == "local" ? throw new BrainError("Voice needs a Gemini key. Please type instead.")
             : (await Ask("Write down exactly what the person says, in the language they speak and in its own script, so Hindi in Devanagari and Urdu in Urdu script. Most likely it is " + Words.Full(C.Lang) + ". Answer only with those words. If there is no speech, answer with nothing.", "Write it down.", wav, "audio/wav", stop, false)).Trim();

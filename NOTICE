@@ -1,0 +1,19 @@
+ShowMe
+Copyright (c) Vynoriq. Released under the MIT licence (see LICENSE).
+
+Thanks
+------
+Some of the assistant skills added in ShowMe 0.5 (the skill list, the
+ask-first rules and the chained activity log) were designed after a friend's
+open-source desktop assistant, released under the MIT licence:
+
+    Copyright (c) 2026 the ITACHI project
+
+ShowMe's code is its own, written in C# for this app. Its MIT licence
+notice is kept here with thanks.
+
+Third-party services the skills can use, on the person's own request:
+Open-Meteo (weather), Wikipedia, Google News RSS, the GitHub search API,
+YouTube RSS, Google APIs with the person's own sign-in, the person's own
+Cloudflare Worker (phone inbox), ffmpeg (installed by the person) and
+Windows' own speech engine. None of them are part of this repository.
