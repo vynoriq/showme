@@ -7,6 +7,7 @@
 [![macOS preview](https://img.shields.io/badge/macOS%2013%2B-preview-555)](mac/README.md)
 [![Latest release](https://img.shields.io/github/v/release/vynoriq/showme?label=release)](https://github.com/vynoriq/showme/releases)
 [![Languages](https://img.shields.io/badge/languages-English%20%C2%B7%20Urdu%20%C2%B7%20Hindi%20%C2%B7%20Arabic-e8590c)](#languages-and-voice)
+[![Website](https://img.shields.io/badge/website-vynoriq.com%2Fshowme-e8590c)](https://vynoriq.com/showme/)
 [![MCP server](https://img.shields.io/badge/MCP-teach%20%C2%B7%20do%20%C2%B7%20learn__from__video-555)](#for-ai-agents-mcp)
 
 Say or type what you want to do. ShowMe looks at the window you are using and then either
@@ -375,5 +376,10 @@ ShowMe is an independent project by [Vynoriq](https://vynoriq.com). It is not ma
 ## Thanks
 
 Some of the assistant skills in 0.5 were designed after a friend's open-source desktop assistant, released under the MIT licence. See [NOTICE](NOTICE).
+
+## Website
+
+- ShowMe page: **[vynoriq.com/showme](https://vynoriq.com/showme/)**
+- More free apps and tools by Vynoriq: **[vynoriq.com/software](https://vynoriq.com/software/)**
 
 [MIT licence](LICENSE)
