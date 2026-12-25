@@ -2,6 +2,13 @@
 
 **A free, open-source Skydive and Freefall alternative for Windows and Mac (preview). It teaches you on your own screen, or does it for you. Since 0.5 it is also a desktop assistant with 26 skills: apps, windows, reminders, files, weather, news, Gmail, Calendar, a wake word and more.**
 
+## In short
+
+- **What it does:** A screen tutor for Windows. Ask how to do something and it points to each step on your own screen, waits for you, or does the task for you. It can also turn a YouTube tutorial into a lesson and handle everyday requests like reminders, files and weather.
+- **Why use it:** Learn any program without searching for videos or calling someone for help. One small .exe, no installer, no account, in English, Urdu, Hindi and Arabic.
+- **Price:** Free. More free tools and software at [vynoriq.com](https://vynoriq.com).
+
+
 [![MIT licence](https://img.shields.io/badge/licence-MIT-2f7d32)](LICENSE)
 [![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4)](https://github.com/vynoriq/showme/releases)
 [![macOS preview](https://img.shields.io/badge/macOS%2013%2B-preview-555)](mac/README.md)
